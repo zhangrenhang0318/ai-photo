@@ -1,0 +1,47 @@
+[project]
+name = "fastapi-template"
+version = "1.0.0"
+description = "FastAPI 后端模板：统一响应 + JWT 鉴权 + 用户模块 + SQLAlchemy 异步"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy[asyncio]>=2.0",
+    "aiomysql>=0.2",
+    "python-dotenv>=1.0",
+]
+
+# 可选模块：AI 对话（LangChain Agent + SSE）
+# 安装：uv sync --extra agent，然后 .env 里 ENABLE_AGENT=true
+[project.optional-dependencies]
+agent = [
+    "langchain>=1.0",
+    "langchain-core>=1.0",
+    "langchain-openai>=1.0",
+    "langgraph>=1.0",
+    "langgraph-checkpoint-sqlite>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app"]
+
+[tool.uv]
+package = true
+
+[[tool.uv.index]]
+name = "tsinghua"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# B008：FastAPI 的 Depends/File(...) 就写在默认值里
+# BLE001：AI 模块里工具/流式接口必须兜住所有异常（错误文本交回模型或前端，别让服务崩）
+ignore = ["B008", "BLE001"]
