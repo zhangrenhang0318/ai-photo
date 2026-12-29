@@ -47,3 +47,17 @@ def _load_or_create_jwt_secret() -> str:
 
 
 JWT_SECRET: str = _load_or_create_jwt_secret()
+
+# 图片上传：默认使用本地目录 + 预签名 PUT（无需 OSS 也能跑通前端直传流程）
+UPLOAD_DIR: Path = ROOT_DIR / os.getenv("UPLOAD_DIR", "data/uploads")
+UPLOAD_URL_PREFIX: str = "/uploads"
+MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+PRESIGN_EXPIRE_SECONDS: int = int(os.getenv("PRESIGN_EXPIRE_SECONDS", "3600"))
+PUBLIC_BASE_URL: str = (os.getenv("PUBLIC_BASE_URL") or "").rstrip("/")
+
+# 阿里云 OSS（可选）：配置齐全时 /oss/presign 返回 OSS 预签名直传地址
+OSS_ACCESS_KEY_ID: str = (os.getenv("OSS_ACCESS_KEY_ID") or "").strip()
+OSS_ACCESS_KEY_SECRET: str = (os.getenv("OSS_ACCESS_KEY_SECRET") or "").strip()
+OSS_BUCKET: str = (os.getenv("OSS_BUCKET") or "").strip()
+OSS_ENDPOINT: str = (os.getenv("OSS_ENDPOINT") or "").strip()
+OSS_PUBLIC_BASE_URL: str = (os.getenv("OSS_PUBLIC_BASE_URL") or "").rstrip("/")
