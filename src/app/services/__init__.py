@@ -1,3 +1,6 @@
 """业务逻辑层，新增后在这里统一导出。"""
 
-__all__: list[str] = []
+__all__ = [
+    "auth_service",
+    "security",
+]
