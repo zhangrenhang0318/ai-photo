@@ -2,6 +2,7 @@
 
 __all__ = [
     "auth_service",
+    "chat_service",
     "oss_service",
     "security",
 ]
