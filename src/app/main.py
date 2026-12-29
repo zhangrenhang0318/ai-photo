@@ -11,11 +11,12 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, models  # noqa: F401  导入一次，模型才会注册进 Base.metadata
 from .database import Base, engine, ensure_database
-from .routers import auth
+from .routers import auth, oss
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=config.APP_NAME,
-    description="拍照识题 Agent 后端：JWT 登录",
+    description="拍照识题 Agent 后端：JWT 登录 / 图片上传",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -79,6 +80,14 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 app.include_router(auth.router)
+app.include_router(oss.router)
+
+config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+app.mount(
+    config.UPLOAD_URL_PREFIX,
+    StaticFiles(directory=str(config.UPLOAD_DIR)),
+    name="uploads",
+)
 
 
 @app.get("/", tags=["默认"])

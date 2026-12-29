@@ -2,5 +2,6 @@
 
 __all__ = [
     "auth_service",
+    "oss_service",
     "security",
 ]
