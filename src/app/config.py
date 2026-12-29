@@ -23,6 +23,14 @@ APP_NAME: str = os.getenv("APP_NAME", "拍照识题 Agent")
 HOST: str = os.getenv("HOST", "127.0.0.1")
 PORT: int = int(os.getenv("PORT", "8001"))
 
+# AI 对话
+ENABLE_AGENT: bool = os.getenv("ENABLE_AGENT", "true").strip().lower() in {"1", "true", "yes"}
+LLM_API_KEY: str = (os.getenv("LLM_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or "").strip()
+LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "https://api.deepseek.com").rstrip("/")
+LLM_MODEL: str = os.getenv("LLM_MODEL", "deepseek-v4-pro")
+LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "4096"))
+AGENT_DB: str = str(ROOT_DIR / os.getenv("AGENT_DB", "data/agent.sqlite"))
+
 # JWT：优先读 .env 的 JWT_SECRET；没有则生成并持久化到 data/.jwt_secret
 JWT_EXPIRE_DAYS: int = int(os.getenv("JWT_EXPIRE_DAYS", "7"))
 JWT_SECRET_FILE: Path = ROOT_DIR / "data" / ".jwt_secret"
