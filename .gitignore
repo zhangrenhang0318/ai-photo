@@ -1,12 +1,7 @@
-# Python
-__pycache__/
-*.py[cod]
 .venv/
-venv/
-
-# 环境变量与密钥
+__pycache__/
+*.pyc
+.ruff_cache/
 .env
-
-# 编辑器 / IDE
-.idea/
-.vscode/
+data/
+.DS_Store
