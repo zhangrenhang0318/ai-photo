@@ -1,3 +1,5 @@
 """路由层，新增后在这里统一导出。"""
 
-__all__: list[str] = []
+from . import auth
+
+__all__ = ["auth"]

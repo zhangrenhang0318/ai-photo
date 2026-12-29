@@ -1,4 +1,4 @@
-"""应用主入口：装配 CORS、统一异常；启动时建表。"""
+"""应用主入口：装配 CORS、统一异常、路由；启动时建表。"""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, models  # noqa: F401  导入一次，模型才会注册进 Base.metadata
 from .database import Base, engine, ensure_database
+from .routers import auth
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=config.APP_NAME,
-    description="拍照识题 Agent 后端",
+    description="拍照识题 Agent 后端：JWT 登录",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -75,6 +76,9 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
     traceback.print_exc()
     return _detail(500, "服务器内部错误")
+
+
+app.include_router(auth.router)
 
 
 @app.get("/", tags=["默认"])
