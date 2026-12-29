@@ -1,10 +1,10 @@
-"""应用主入口：装配 CORS、统一异常、路由；启动时建表。"""
+"""应用主入口：装配 CORS、统一异常、路由；启动时建表并初始化 Agent。"""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -28,13 +28,26 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await ensure_database()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    yield
+
+    # AsyncExitStack 负责需要异步收尾的资源（如 agent 的 sqlite 连接）
+    async with AsyncExitStack() as stack:
+        try:
+            from .agent.runtime import setup_agent
+
+            await setup_agent(app, stack)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Agent 初始化失败：%s", exc)
+            app.state.agent = None
+            app.state.agent_saver = None
+
+        yield
+
     await engine.dispose()
 
 
 app = FastAPI(
     title=config.APP_NAME,
-    description="拍照识题 Agent 后端：JWT 登录 / 图片上传 / 会话历史",
+    description="拍照识题 Agent 后端：JWT 登录 / 图片上传 / SQLite 会话记忆 / 流式输出",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -98,5 +111,6 @@ async def index(request: Request) -> dict[str, Any]:
         "msg": f"{config.APP_NAME}已启动，接口文档见 /docs，端口 {config.PORT}",
         "data": {
             "agent_enabled": getattr(request.app.state, "agent", None) is not None,
+            "model": config.LLM_MODEL,
         },
     }
