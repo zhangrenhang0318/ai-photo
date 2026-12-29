@@ -1,0 +1,109 @@
+"""对话业务：线程归属校验、消息落库、历史读取与清空。"""
+
+from __future__ import annotations
+
+import logging
+
+from fastapi import HTTPException
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..models.message import Message
+from ..models.thread import ChatThread
+from ..utils import to_iso, utcnow
+
+logger = logging.getLogger(__name__)
+
+
+def serialize_message(msg: Message) -> dict:
+    return {
+        "id": msg.id,
+        "role": msg.role,
+        "content": msg.content,
+        "image_url": msg.image_url,
+        "created_at": to_iso(msg.created_at),
+    }
+
+
+async def ensure_thread(db: AsyncSession, thread_id: str, user_id: int) -> ChatThread:
+    """确认 thread_id 归属当前用户；不存在则创建，属于其他用户则返回 404。"""
+    thread = await db.get(ChatThread, thread_id)
+    if thread is not None:
+        if thread.user_id != user_id:
+            raise HTTPException(404, "对话不存在")
+        thread.updated_at = utcnow()
+        await db.commit()
+        return thread
+
+    thread = ChatThread(thread_id=thread_id, user_id=user_id)
+    db.add(thread)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        thread = await db.get(ChatThread, thread_id)
+        if thread is None:
+            raise HTTPException(500, "创建对话失败") from None
+        if thread.user_id != user_id:
+            raise HTTPException(404, "对话不存在") from None
+    return thread
+
+
+async def add_message(
+    db: AsyncSession,
+    *,
+    user_id: int,
+    thread_id: str,
+    role: str,
+    content: str,
+    image_url: str | None = None,
+) -> Message:
+    msg = Message(
+        user_id=user_id,
+        thread_id=thread_id,
+        role=role,
+        content=content,
+        image_url=image_url,
+    )
+    db.add(msg)
+    await db.commit()
+    await db.refresh(msg)
+    return msg
+
+
+async def list_messages(db: AsyncSession, user_id: int, thread_id: str) -> list[dict]:
+    thread = await db.get(ChatThread, thread_id)
+    if thread is not None and thread.user_id != user_id:
+        raise HTTPException(404, "对话不存在")
+    if thread is None:
+        return []
+
+    rows = (
+        (
+            await db.execute(
+                select(Message)
+                .where(Message.thread_id == thread_id, Message.user_id == user_id)
+                .order_by(Message.id.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return [serialize_message(row) for row in rows]
+
+
+async def clear_messages(db: AsyncSession, user_id: int, thread_id: str) -> int:
+    """清空当前用户指定 thread 的消息与归属记录；越权返回 404。"""
+    thread = await db.get(ChatThread, thread_id)
+    if thread is not None and thread.user_id != user_id:
+        raise HTTPException(404, "对话不存在")
+    if thread is None:
+        return 0
+
+    result = await db.execute(
+        delete(Message).where(Message.thread_id == thread_id, Message.user_id == user_id)
+    )
+    await db.delete(thread)
+    await db.commit()
+    return int(result.rowcount or 0)

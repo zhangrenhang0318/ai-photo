@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, models  # noqa: F401  导入一次，模型才会注册进 Base.metadata
+from .agent.router import router as chat_router
 from .database import Base, engine, ensure_database
 from .routers import auth, oss
 
@@ -33,7 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=config.APP_NAME,
-    description="拍照识题 Agent 后端：JWT 登录 / 图片上传",
+    description="拍照识题 Agent 后端：JWT 登录 / 图片上传 / 会话历史",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -81,6 +82,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 app.include_router(auth.router)
 app.include_router(oss.router)
+app.include_router(chat_router)
 
 config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 app.mount(
