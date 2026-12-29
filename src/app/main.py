@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title=config.APP_NAME,
-    description="拍照识题 Agent 后端：JWT 登录 / 图片上传 / SQLite 会话记忆 / 流式输出",
+    description="拍照识题 Agent 后端：JWT 登录 / 图片上传 / 联网搜索解题 / SQLite 会话记忆 / 流式输出",
     version="1.0.0",
     lifespan=lifespan,
 )

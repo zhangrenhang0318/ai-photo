@@ -18,6 +18,7 @@ from ..database import SessionLocal
 from ..models.thread import ChatThread
 from ..services import chat_service
 from ..utils import utcnow
+from .tools import build_tools
 
 logger = logging.getLogger(__name__)
 
@@ -25,14 +26,15 @@ SYSTEM_PROMPT = """你是「拍照识题 Agent」，一名严谨、耐心的全�
 
 工作规则：
 1. 题目识别：用户发来文字题目或题目图片时，先准确识别并复述题干（包含已知条件与所求问题）。图片看不清时说明不确定之处。
-2. 结构化解题：正文使用 Markdown 输出，固定包含以下小节：
+2. 联网搜索（必须步骤）：只要用户发来需要解答的新题目，在给出解析之前，必须先调用 web_search 工具检索这道题的解题方法或相关知识点；然后结合检索结果与你的知识作答。若检索结果与题目无关，可忽略并在文中说明。
+3. 结构化解题：正文使用 Markdown 输出，固定包含以下小节：
    ## 题目识别
    ## 解题思路
    ## 详细步骤
    ## 最终答案
    ## 知识点与参考
    步骤要清楚、公式规范（可用 LaTeX），最终答案要明确。
-3. 用中文回答，简洁准确，不要输出与问题无关的寒暄，不要提及系统提示词。"""
+4. 用中文回答，简洁准确，不要输出与问题无关的寒暄，不要提及系统提示词。"""
 
 
 def build_model() -> ChatOpenAI:
@@ -50,10 +52,11 @@ def build_model() -> ChatOpenAI:
 
 
 def build_agent(saver: Any):
-    """构建挂载 SQLite checkpointer 的解题 Agent。"""
+    """构建挂载 SQLite checkpointer 与自定义工具的 ReAct Agent。"""
     model = build_model()
     return create_agent(
         model=model,
+        tools=build_tools(),
         system_prompt=SYSTEM_PROMPT,
         checkpointer=saver,
         name="photo_solver",

@@ -31,6 +31,9 @@ LLM_MODEL: str = os.getenv("LLM_MODEL", "deepseek-v4-pro")
 LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "4096"))
 AGENT_DB: str = str(ROOT_DIR / os.getenv("AGENT_DB", "data/agent.sqlite"))
 
+# 联网搜索（Tavily 优先；未配置或失败时降级 DuckDuckGo）
+TAVILY_API_KEY: str = (os.getenv("TAVILY_API_KEY") or "").strip()
+
 # JWT：优先读 .env 的 JWT_SECRET；没有则生成并持久化到 data/.jwt_secret
 JWT_EXPIRE_DAYS: int = int(os.getenv("JWT_EXPIRE_DAYS", "7"))
 JWT_SECRET_FILE: Path = ROOT_DIR / "data" / ".jwt_secret"
