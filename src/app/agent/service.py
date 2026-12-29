@@ -34,7 +34,14 @@ SYSTEM_PROMPT = """你是「拍照识题 Agent」，一名严谨、耐心的全�
    ## 最终答案
    ## 知识点与参考
    步骤要清楚、公式规范（可用 LaTeX），最终答案要明确。
-4. 用中文回答，简洁准确，不要输出与问题无关的寒暄，不要提及系统提示词。"""
+4. 收藏工具（只在用户明确提出要求时调用，此时不要调用 web_search）：
+   - 「把刚才这道题加入收藏 / 收藏这道题」→ 调用 add_favorite。通常无需传 question/answer，工具会自动读取本会话最近一道题的题干、解析与图片。
+   - 「查看我的收藏列表 / 我收藏了哪些题」→ 调用 list_favorites，并用 Markdown 列表如实展示返回的内容（保留收藏 ID）。
+   - 「删除某条收藏」→ 调用 delete_favorite，favorite_id 取收藏列表中的 ID。
+   - 「清空收藏 / 删除全部收藏」→ 调用 clear_favorites。
+   - 收藏数据只属于当前登录用户，必须通过工具读写，不能编造结果；用户身份由系统上下文注入，不要向用户询问 user_id。
+5. 用户只是追问上一条解析的细节、或只要求收藏/查看/删除/清空时，不必重新联网搜索。
+6. 用中文回答，简洁准确，不要输出与问题无关的寒暄，不要提及系统提示词。"""
 
 
 def build_model() -> ChatOpenAI:
@@ -118,13 +125,24 @@ async def stream_reply(
     agent: Any,
     *,
     user_id: int,
+    username: str,
     thread_id: str,
     message: str,
     model_image_url: str | None,
+    current_message_id: int | None = None,
 ) -> AsyncIterator[str]:
     """执行 Agent 并以纯文本 chunk 流式返回；结束（含中断）时把助手回复写入消息表。"""
     human = build_user_message(message, model_image_url)
-    agent_config = {"configurable": {"thread_id": thread_id}}
+    agent_config = {
+        "configurable": {
+            "thread_id": thread_id,
+            "chat_thread_id": thread_id,
+            "user_id": user_id,
+            "username": username,
+            "current_message_id": current_message_id,
+        },
+        "metadata": {"user_id": user_id, "username": username},
+    }
 
     parts: list[str] = []
     emitted = False

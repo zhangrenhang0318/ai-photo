@@ -91,9 +91,11 @@ async def chat_stream(request: Request, body: ChatRequest, user: CurrentUser) ->
         async for piece in stream_reply(
             agent,
             user_id=user.id,
+            username=user.username,
             thread_id=thread_id,
             message=message,
             model_image_url=model_image_url,
+            current_message_id=user_msg.id,
         ):
             yield piece
 

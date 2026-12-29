@@ -2,10 +2,12 @@
 
 from .auth import LoginRequest, RegisterRequest, UserPublic
 from .chat import ChatRequest, MessageOut
+from .favorite import FavoriteOut
 from .oss import PresignOut
 
 __all__ = [
     "ChatRequest",
+    "FavoriteOut",
     "LoginRequest",
     "MessageOut",
     "PresignOut",
